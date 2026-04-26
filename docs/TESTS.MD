@@ -8,6 +8,8 @@ This repository uses three complementary test layers:
 
 GitLab CI runs linting, unit tests, backward-compatibility checks, manifest rendering, and `kubeconform`.
 
+The CI kubeconform job skips `ValkeyCluster` and `ValkeyNode` through `KUBECONFORM_SKIP_KINDS` because these custom resources are validated against real upstream CRDs in the e2e layer instead of public kubeconform schema catalogs.
+
 E2E is intentionally local-only because it requires Docker and kind.
 
 ## Unit Tests

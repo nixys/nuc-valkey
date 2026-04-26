@@ -19,6 +19,9 @@ include:
     file:
       - "/sign-subchart.gitlab-ci.yml"
 
+variables:
+  KUBECONFORM_SKIP_KINDS: "ValkeyCluster,ValkeyNode"
+
 stages:
   - lint
   - tests
