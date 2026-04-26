@@ -1,0 +1,72 @@
+nameOverride: valkey-platform
+
+commonLabels:
+  team: platform
+
+commonAnnotations:
+  owner: common-layer
+
+generic:
+  labels:
+    platform: cache
+    tier: shared
+  annotations:
+    note: inherited
+  domain: corp.example.org
+
+apiVersions:
+  valkeyCluster: custom.valkey.io/v1alpha2
+
+global:
+  apiVersions:
+    valkeyNode: custom.valkey.io/v1alpha3
+
+valkeyclusters:
+  edge-cache:
+    namespace: cache-system
+    labels:
+      component: cluster
+      tier: hot
+    annotations:
+      note: primary
+    spec:
+      image: valkey/valkey:8.1
+      shards: 2
+      replicas: 1
+      workloadType: StatefulSet
+      exporter:
+        enabled: true
+      config:
+        announce-hostname: '{{ .Values.generic.domain }}'
+      users:
+        - name: app
+          enabled: true
+          passwordSecret:
+            name: edge-cache-users
+            keys:
+              - password
+          keys:
+            readWrite:
+              - app:*
+      tls:
+        certificate:
+          secretName: edge-cache-tls
+
+valkeynodes:
+  edge-node:
+    name: '{{ .Release.Name }}-edge-node'
+    namespace: cache-nodes
+    labels:
+      component: node
+    annotations:
+      note: internal
+    spec:
+      image: valkey/valkey:8.1
+      workloadType: Deployment
+      serverConfigMapName: edge-node-config
+      usersACLSecretName: edge-users-acl
+      exporter:
+        enabled: false
+      tls:
+        certificate:
+          secretName: edge-node-tls

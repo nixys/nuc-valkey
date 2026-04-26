@@ -1,0 +1,34 @@
+suite: null override contract
+templates:
+  - templates/valkeycluster.yml
+  - templates/valkeynode.yml
+release:
+  name: unit-test
+  namespace: unit-namespace
+
+tests:
+  - it: suppresses selected default resources while keeping sibling documents in the same template
+    values:
+      - values/example.values.yaml
+      - values/null_override.values.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+        template: templates/valkeycluster.yml
+      - hasDocuments:
+          count: 1
+        template: templates/valkeynode.yml
+      - containsDocument:
+          kind: ValkeyCluster
+          apiVersion: valkey.io/v1alpha1
+          name: cache-canary
+          namespace: data-services
+          any: true
+        template: templates/valkeycluster.yml
+      - containsDocument:
+          kind: ValkeyNode
+          apiVersion: valkey.io/v1alpha1
+          name: cache-maintenance
+          namespace: data-services
+          any: true
+        template: templates/valkeynode.yml

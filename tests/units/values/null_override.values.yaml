@@ -1,0 +1,5 @@
+valkeyclusters:
+  cache-main: null
+
+valkeynodes:
+  cache-main-shard-0: null

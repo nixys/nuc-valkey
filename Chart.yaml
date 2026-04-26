@@ -1,0 +1,48 @@
+---
+apiVersion: v2
+appVersion: v1alpha1
+description: Helm chart for rendering Valkey Operator custom resources
+name: nuc-valkey
+type: application
+version: 1.0.0
+icon: https://registry.nixys.ru/logo.png
+home: https://github.com/nixys/nuc-valkey
+keywords:
+  - valkey
+  - valkey-operator
+  - cache
+  - database
+  - custom-resources
+  - helm
+  - universal-chart
+maintainers:
+  - name: Nixys Team
+    email: hello@nixys.io
+  - name: Peter Rukin
+    email: p.rukin@nixys.ru
+  - name: Vyacheslav Vorobev
+    email: v.vorobyov@nixys.ru
+annotations:
+  artifacthub.io/category: database
+  artifacthub.io/prerelease: "false"
+  artifacthub.io/license: Apache License 2.0
+  artifacthub.io/links: |
+    - name: Home
+      url: https://nixys.io
+    - name: Source
+      url: https://github.com/nixys/nuc-valkey
+    - name: Valkey Operator CRDs
+      url: https://github.com/valkey-io/valkey-operator/tree/main/config/crd
+    - name: Core Helm Chart
+      url: https://github.com/nixys/nxs-universal-chart
+  artifacthub.io/changes: |
+    - kind: added
+      description: "Add templates for ValkeyCluster and ValkeyNode custom resources"
+  artifacthub.io/recommendations: |
+    - url: https://nixys.io
+    - url: https://github.com/nixys/nuc-valkey
+    - url: https://github.com/valkey-io/valkey-operator/tree/main/config/crd
+    - url: https://github.com/nixys/nxs-universal-chart
+  artifacthub.io/signKey: |
+    fingerprint: 332FCD67C8B83C68B5AE67884856BB650E18E5427465417E1BC62ED1C417F3BE
+    url: https://registry.nixys.io/signkey/cosign.pub

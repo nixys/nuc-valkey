@@ -1,0 +1,128 @@
+# NUC Valkey
+
+[![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/nuc-valkey)](https://artifacthub.io/packages/search?repo=nuc-valkey)
+
+Helm chart for rendering Valkey Operator custom resources from declarative values.
+
+The chart does not install the Valkey Operator or its CRDs. It renders `ValkeyCluster` and `ValkeyNode` objects for clusters where the corresponding `valkey.io/v1alpha1` CRDs are already present.
+
+## Quick Start
+
+Install the chart:
+
+```bash
+helm install nuc-valkey oci://registry.nixys.ru/nuc/nuc-valkey \
+  --namespace valkey \
+  --create-namespace \
+  -f values.yaml.example
+```
+
+Install the local README generator hook:
+
+```bash
+pre-commit install
+pre-commit install-hooks
+```
+
+## Supported Resources
+
+The chart can render these Valkey Operator kinds:
+
+- `ValkeyCluster`
+- `ValkeyNode`
+
+`ValkeyCluster` is the normal user-facing resource. `ValkeyNode` is included because it is present in the upstream CRD set, but the operator describes it as an internal kind.
+
+Support for individual fields still depends on the Valkey Operator CRDs installed in the target cluster.
+
+## Values Model
+
+Each top-level map in [values.yaml](values.yaml) maps to one resource kind:
+
+- `valkeyclusters`
+- `valkeynodes`
+
+Per-resource controls:
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `name` | no | Resource name override. Defaults to the top-level map key. |
+| `namespace` | no | Resource namespace. Defaults to the Helm release namespace. |
+| `labels` | no | Labels merged on top of chart, common, and generic labels. |
+| `annotations` | no | Annotations merged on top of common and generic annotations. |
+| `apiVersion` | no | Per-resource API version override. |
+| `spec` | yes for useful resources | Raw Valkey Operator spec rendered as-is, with tpl support. |
+| `status` | no | Optional synthetic status block for fixtures and tests. |
+
+Global controls:
+
+- `enabled`
+- `nameOverride`
+- `commonLabels`
+- `commonAnnotations`
+- `generic.labels`
+- `generic.annotations`
+- `apiVersions.valkeyCluster`
+- `apiVersions.valkeyNode`
+- `global.apiVersions.valkeyCluster`
+- `global.apiVersions.valkeyNode`
+
+## Helm Values
+
+This section is generated from [values.yaml](values.yaml) by `helm-docs`. Edit [values.yaml](values.yaml) comments or [docs/README.md.gotmpl](docs/README.md.gotmpl), then run `pre-commit run helm-docs --all-files` to refresh it.
+
+{{ template "chart.valuesTable" . }}
+
+## Representative Values Files
+
+- [values.yaml](values.yaml): minimal defaults that render no resources
+- [values.yaml.example](values.yaml.example): representative example covering every supported resource type
+- [tests/smokes/fixtures/example.values.yaml](tests/smokes/fixtures/example.values.yaml): smoke-test fixture
+- [tests/units/values/example.values.yaml](tests/units/values/example.values.yaml): unit-test fixture for representative resource checks
+
+## Testing
+
+The repository uses three test layers:
+
+- `tests/units/` for `helm-unittest` suites and backward-compatibility checks
+- `tests/smokes/` for render-path smoke scenarios
+- `tests/e2e/` for local kind-based Helm install checks against real Valkey Operator CRDs
+
+Representative local commands:
+
+```bash
+helm lint . -f tests/smokes/fixtures/example.values.yaml
+helm unittest -f 'tests/units/*_test.yaml' .
+sh tests/units/backward_compatibility_test.sh
+python3 tests/smokes/run/smoke.py
+make test-e2e
+```
+
+Detailed test documentation is available in [docs/TESTS.MD](docs/TESTS.MD).
+
+Local setup instructions for the development and test toolchain are available in [docs/DEPENDENCY.md](docs/DEPENDENCY.md).
+
+The `e2e` layer is intentionally kept out of GitLab CI and is expected to be run locally through [Makefile](Makefile) or directly via [tests/e2e/test-e2e.sh](tests/e2e/test-e2e.sh).
+
+## Notes
+
+- Keep the chart API versions aligned with the Valkey Operator CRDs installed in the cluster.
+- The chart does not install the Valkey Operator controller or the CRDs.
+- The e2e test installs upstream CRDs only as test setup; those CRDs are not chart templates.
+
+## Repository Layout
+
+| Path | Purpose |
+|------|---------|
+| [Chart.yaml](Chart.yaml) | Chart metadata. |
+| [values.yaml](values.yaml) | Minimal default values and `helm-docs` source comments. |
+| [values.yaml.example](values.yaml.example) | Representative values covering supported resources. |
+| [docs/README.md.gotmpl](docs/README.md.gotmpl) | Template used by `helm-docs` to build `README.md`. |
+| [.pre-commit-config.yaml](.pre-commit-config.yaml) | Local hooks, including automatic `helm-docs` generation on commit. |
+| [templates/](templates) | Valkey Operator resource templates for `ValkeyCluster` and `ValkeyNode`. |
+| [tests/units/](tests/units) | Compact Helm unit suites and backward compatibility checks. |
+| [tests/e2e/](tests/e2e) | Local kind-based end-to-end installation checks. |
+| [tests/e2e/crds/](tests/e2e/crds) | Test-only copies of upstream Valkey Operator CRDs. |
+| [tests/smokes/](tests/smokes) | Smoke scenarios for render validation. |
+| [docs/DEPENDENCY.md](docs/DEPENDENCY.md) | Local dependency installation guide for development and tests. |
+| [docs/TESTS.MD](docs/TESTS.MD) | Detailed testing documentation. |

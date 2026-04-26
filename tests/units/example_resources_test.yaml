@@ -1,0 +1,110 @@
+suite: example resources
+templates:
+  - templates/valkeycluster.yml
+  - templates/valkeynode.yml
+release:
+  name: unit-test
+  namespace: unit-namespace
+
+tests:
+  - it: renders two documents for every supported Valkey resource template
+    values:
+      - values/example.values.yaml
+    asserts:
+      - hasDocuments:
+          count: 2
+        template: templates/valkeycluster.yml
+      - hasDocuments:
+          count: 2
+        template: templates/valkeynode.yml
+
+  - it: renders expected example manifests without chart-name prefixes
+    values:
+      - values/example.values.yaml
+    asserts:
+      - containsDocument:
+          kind: ValkeyCluster
+          apiVersion: valkey.io/v1alpha1
+          name: cache-main
+          namespace: data-services
+          any: true
+        template: templates/valkeycluster.yml
+      - containsDocument:
+          kind: ValkeyNode
+          apiVersion: valkey.io/v1alpha1
+          name: cache-main-shard-0
+          namespace: data-services
+          any: true
+        template: templates/valkeynode.yml
+
+  - it: renders ValkeyCluster examples with nested operator spec fields
+    values:
+      - values/example.values.yaml
+    template: templates/valkeycluster.yml
+    documentSelector:
+      path: metadata.name
+      value: cache-main
+    asserts:
+      - equal:
+          path: metadata.labels["app.kubernetes.io/name"]
+          value: valkey-platform
+      - equal:
+          path: metadata.labels.managed-by-layer
+          value: dependency
+      - equal:
+          path: metadata.labels.component
+          value: valkey
+      - equal:
+          path: spec.shards
+          value: 3
+      - equal:
+          path: spec.replicas
+          value: 1
+      - equal:
+          path: spec.exporter.enabled
+          value: true
+      - equal:
+          path: spec.users[0].commands.deny[0]
+          value: flushall
+      - equal:
+          path: spec.tls.certificate.secretName
+          value: cache-main-tls
+
+  - it: renders ValkeyNode examples with internal-node spec fields
+    values:
+      - values/example.values.yaml
+    template: templates/valkeynode.yml
+    documentSelector:
+      path: metadata.name
+      value: cache-main-shard-0
+    asserts:
+      - equal:
+          path: spec.workloadType
+          value: StatefulSet
+      - equal:
+          path: spec.serverConfigMapName
+          value: cache-main-node-config
+      - equal:
+          path: spec.usersACLSecretName
+          value: cache-main-users-acl
+      - equal:
+          path: spec.exporter.enabled
+          value: true
+
+  - it: renders canary examples
+    values:
+      - values/example.values.yaml
+    template: templates/valkeycluster.yml
+    documentSelector:
+      path: metadata.name
+      value: cache-canary
+    asserts:
+      - equal:
+          path: spec.workloadType
+          value: Deployment
+      - equal:
+          path: spec.exporter.enabled
+          value: false
+      - equal:
+          path: spec.config.save
+          value: ""

@@ -1,0 +1,4 @@
+valkeyclusters:
+  - name: invalid-list-entry
+    spec:
+      shards: 1

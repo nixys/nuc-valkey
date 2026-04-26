@@ -1,0 +1,116 @@
+suite: rendering contract
+templates:
+  - templates/valkeycluster.yml
+  - templates/valkeynode.yml
+release:
+  name: unit-test
+  namespace: unit-namespace
+
+tests:
+  - it: renders no documents by default for all supported templates
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: templates/valkeycluster.yml
+      - hasDocuments:
+          count: 0
+        template: templates/valkeynode.yml
+
+  - it: applies common and generic metadata for ValkeyCluster without forcing chart prefix
+    values:
+      - values/rendering_contract.values.yaml
+    template: templates/valkeycluster.yml
+    documentSelector:
+      path: metadata.name
+      value: edge-cache
+    asserts:
+      - equal:
+          path: apiVersion
+          value: custom.valkey.io/v1alpha2
+      - equal:
+          path: metadata.namespace
+          value: cache-system
+      - equal:
+          path: metadata.labels["app.kubernetes.io/name"]
+          value: valkey-platform
+      - equal:
+          path: metadata.labels.team
+          value: platform
+      - equal:
+          path: metadata.labels.platform
+          value: cache
+      - equal:
+          path: metadata.labels.component
+          value: cluster
+      - equal:
+          path: metadata.labels.tier
+          value: hot
+      - equal:
+          path: metadata.annotations.owner
+          value: common-layer
+      - equal:
+          path: metadata.annotations.note
+          value: primary
+      - equal:
+          path: spec.config.announce-hostname
+          value: corp.example.org
+      - equal:
+          path: spec.users[0].passwordSecret.keys[0]
+          value: password
+      - equal:
+          path: spec.tls.certificate.secretName
+          value: edge-cache-tls
+
+  - it: applies global apiVersion override and tpl names for ValkeyNode
+    values:
+      - values/rendering_contract.values.yaml
+    template: templates/valkeynode.yml
+    documentSelector:
+      path: metadata.name
+      value: unit-test-edge-node
+    asserts:
+      - equal:
+          path: apiVersion
+          value: custom.valkey.io/v1alpha3
+      - equal:
+          path: metadata.namespace
+          value: cache-nodes
+      - equal:
+          path: metadata.labels.component
+          value: node
+      - equal:
+          path: metadata.annotations.note
+          value: internal
+      - equal:
+          path: spec.workloadType
+          value: Deployment
+      - equal:
+          path: spec.serverConfigMapName
+          value: edge-node-config
+      - equal:
+          path: spec.usersACLSecretName
+          value: edge-users-acl
+
+  - it: skips null map entries for every supported resource collection
+    values:
+      - values/null_resources.values.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: templates/valkeycluster.yml
+      - hasDocuments:
+          count: 0
+        template: templates/valkeynode.yml
+
+  - it: supports disabling chart rendering
+    set:
+      enabled: false
+      valkeyclusters.disabled.spec.shards: 1
+      valkeynodes.disabled.spec.workloadType: Deployment
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: templates/valkeycluster.yml
+      - hasDocuments:
+          count: 0
+        template: templates/valkeynode.yml

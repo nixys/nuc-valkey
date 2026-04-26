@@ -1,0 +1,142 @@
+nameOverride: valkey-platform
+
+commonLabels:
+  managed-by-layer: dependency
+
+commonAnnotations:
+  source-chart: nuc-valkey
+
+generic:
+  labels:
+    platform: cache
+  annotations:
+    owner: platform-team
+  domain: example.org
+
+apiVersions:
+  valkeyCluster: valkey.io/v1alpha1
+  valkeyNode: valkey.io/v1alpha1
+
+valkeyclusters:
+  cache-main:
+    namespace: data-services
+    labels:
+      component: valkey
+      tier: primary
+    annotations:
+      backup-window: "02:00-03:00"
+    spec:
+      image: valkey/valkey:8.1
+      shards: 3
+      replicas: 1
+      workloadType: StatefulSet
+      resources:
+        requests:
+          cpu: 250m
+          memory: 512Mi
+        limits:
+          cpu: "1"
+          memory: 1Gi
+      nodeSelector:
+        kubernetes.io/os: linux
+      tolerations:
+        - key: dedicated
+          operator: Equal
+          value: cache
+          effect: NoSchedule
+      exporter:
+        enabled: true
+        image: oliver006/redis_exporter:v1.67.0
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+          limits:
+            cpu: 100m
+            memory: 128Mi
+      users:
+        - name: app
+          enabled: true
+          passwordSecret:
+            name: cache-main-users
+            keys:
+              - app-password
+          commands:
+            allow:
+              - "@read"
+              - "@write"
+            deny:
+              - flushall
+          keys:
+            readWrite:
+              - app:*
+            readOnly:
+              - shared:*
+          channels:
+            patterns:
+              - app:*
+          permissions: "+@connection"
+      config:
+        maxmemory-policy: allkeys-lru
+        notify-keyspace-events: Ex
+      tls:
+        certificate:
+          secretName: cache-main-tls
+
+  cache-canary:
+    namespace: data-services
+    labels:
+      component: valkey
+      tier: canary
+    spec:
+      image: valkey/valkey:8.1
+      shards: 1
+      replicas: 0
+      workloadType: Deployment
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+      exporter:
+        enabled: false
+      config:
+        save: ""
+
+valkeynodes:
+  cache-main-shard-0:
+    namespace: data-services
+    labels:
+      component: valkey-node
+      shard: "0"
+    spec:
+      image: valkey/valkey:8.1
+      workloadType: StatefulSet
+      serverConfigMapName: cache-main-node-config
+      usersACLSecretName: cache-main-users-acl
+      resources:
+        requests:
+          cpu: 250m
+          memory: 512Mi
+      exporter:
+        enabled: true
+        image: oliver006/redis_exporter:v1.67.0
+      tls:
+        certificate:
+          secretName: cache-main-tls
+
+  cache-maintenance:
+    namespace: data-services
+    labels:
+      component: valkey-node
+      purpose: maintenance
+    spec:
+      image: valkey/valkey:8.1
+      workloadType: Deployment
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+      nodeSelector:
+        kubernetes.io/os: linux
+      exporter:
+        enabled: false

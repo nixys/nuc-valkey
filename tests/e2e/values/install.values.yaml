@@ -1,0 +1,38 @@
+nameOverride: valkey-e2e
+
+commonLabels:
+  test-layer: e2e
+
+valkeyclusters:
+  e2e-cache:
+    labels:
+      component: valkey
+    spec:
+      image: valkey/valkey:8.1
+      shards: 1
+      replicas: 0
+      workloadType: StatefulSet
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+      exporter:
+        enabled: false
+      config:
+        save: ""
+
+valkeynodes:
+  e2e-node:
+    labels:
+      component: valkey-node
+    spec:
+      image: valkey/valkey:8.1
+      workloadType: Deployment
+      serverConfigMapName: e2e-node-config
+      usersACLSecretName: e2e-users-acl
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+      exporter:
+        enabled: false
